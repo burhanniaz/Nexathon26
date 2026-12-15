@@ -34,6 +34,38 @@ type Feed = {
 
 const people = ["ayesha", "bilal", "hina", "usman", "sara", "newbie"];
 
+const topicChannels: Record<string, string> = {
+  tech: "GoogleDevelopers",
+  gaming: "IGN",
+  sports: "NBA",
+  cricket: "ICC",
+  music: "NPRMusic",
+  movies: "RottenTomatoesTrailers",
+  food: "BuzzFeedTasty",
+  travel: "NatGeo",
+  fitness: "POPSUGARFitness",
+  science: "SciShow",
+  fashion: "Vogue",
+  education: "KhanAcademy",
+};
+
+function youtubeEmbedUrl(url: string, topic: string) {
+  try {
+    const source = new URL(url);
+    const search = source.searchParams.get("search_query");
+    if (search) {
+      const channel = topicChannels[topic.toLowerCase()];
+      return channel
+        ? `https://www.youtube-nocookie.com/embed?listType=user_uploads&list=${channel}&rel=0&playsinline=1`
+        : null;
+    }
+    const videoId = source.searchParams.get("v");
+    return videoId ? `https://www.youtube-nocookie.com/embed/${videoId}?rel=0` : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Home() {
   const [user, setUser] = useState("ayesha");
   const [feed, setFeed] = useState<Feed | null>(null);
@@ -148,13 +180,26 @@ export default function Home() {
           <div className="feedtitle"><div><span className="eyebrow">FOR {user.toUpperCase()}</span><h2>Signal, not noise.</h2></div><span className="live">● RANKING LIVE</span></div>
           {error && <div className="error">{error} Run <code>npm run db:push</code> and <code>npm run db:seed</code>, then refresh.</div>}
           {loading && <div className="skeleton">Ranking your next discoveries…</div>}
-          {!loading && feed?.items.map((item, index) => (
+          {!loading && feed?.items.map((item, index) => {
+            const previewUrl = item.youtubeUrl ? youtubeEmbedUrl(item.youtubeUrl, item.topic) : null;
+            return (
             <article className="moodpost" key={item.id}>
               <div className="rank">{String(index + 1).padStart(2, "0")}</div>
               <div className="postcopy">
                 <div className="tagline"><b>{item.topic}</b> {item.format} · {Math.round(item.durationSec / 60)} MIN {item.flags.explore && <em>EXPLORE</em>} {item.flags.trending && <em className="hot">TRENDING</em>}</div>
                 <h3>{item.title}</h3>
                 <p>{item.reason}</p>
+                {previewUrl && (
+                  <div className="videoPreview">
+                    <iframe
+                      src={previewUrl}
+                      title={`YouTube preview: ${item.title}`}
+                      loading="lazy"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
                 <details><summary>Why am I seeing this? · {item.total} match</summary><div className="scores">{Object.entries(item.breakdown).map(([name, score]) => <span key={name}>{name}: {score}</span>)}</div></details>
                 <div className="reaction">
                   {item.youtubeUrl && <a className="watch" href={item.youtubeUrl} target="_blank" rel="noreferrer" onClick={() => { void react(item.id, "view"); }}>▶ Watch on YouTube</a>}
@@ -165,7 +210,8 @@ export default function Home() {
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </section>
     </main>
