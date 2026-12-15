@@ -1,0 +1,2 @@
+import {NextRequest,NextResponse} from 'next/server'; import {recommend} from '../../../lib/recommendation-engine'; import {posts,trends} from '../../../lib/data';
+export async function POST(req:NextRequest){try{const body=await req.json();if(!body?.profile)return NextResponse.json({error:'profile is required'},{status:400});return NextResponse.json({items:recommend(body.profile,body.content||posts,body.trends||trends),metadata:{engine:'PULSE deterministic v1',count:posts.length}})}catch{return NextResponse.json({error:'Invalid JSON payload'},{status:400})}}
