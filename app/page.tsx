@@ -33,6 +33,8 @@ type Feed = {
   onboarding: boolean;
 };
 
+type ReactionType = "like" | "save" | "view" | "skip";
+
 const people = ["ayesha", "bilal", "hina", "usman", "sara", "newbie"];
 
 function youtubeVideoId(url: string, title: string) {
@@ -56,6 +58,7 @@ export default function Home() {
   const [freshness, setFreshness] = useState(0.5);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reactions, setReactions] = useState<Record<string, Partial<Record<ReactionType, boolean>>>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -82,18 +85,26 @@ export default function Home() {
     return () => window.clearTimeout(timeout);
   }, [load]);
 
-  async function react(postId: string, type: "like" | "save" | "view" | "skip") {
-    await fetch("/api/event", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        user_id: user,
-        post_id: postId,
-        type,
-        dwell_ms: type === "view" ? 45000 : 0,
-      }),
-    });
-    void load();
+  async function react(postId: string, type: ReactionType) {
+    const reactionKey = `${user}:${postId}`;
+    setReactions((current) => ({
+      ...current,
+      [reactionKey]: { ...current[reactionKey], [type]: true },
+    }));
+    try {
+      await fetch("/api/event", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          user_id: user,
+          post_id: postId,
+          type,
+          dwell_ms: type === "view" ? 45000 : 0,
+        }),
+      });
+    } finally {
+      void load();
+    }
   }
 
   async function shock() {
@@ -167,6 +178,7 @@ export default function Home() {
             const videoId = youtubeVideoId(item.youtubeUrl ?? "", item.title);
             const previewUrl = `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&playsinline=1`;
             const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+            const activeReactions = reactions[`${user}:${item.id}`] ?? {};
             return (
             <article className="moodpost" key={item.id}>
               <div className="rank">{String(index + 1).padStart(2, "0")}</div>
@@ -188,10 +200,10 @@ export default function Home() {
                 <details><summary>Why am I seeing this? · {item.total} match</summary><div className="scores">{Object.entries(item.breakdown).map(([name, score]) => <span key={name}>{name}: {score}</span>)}</div></details>
                 <div className="reaction">
                   <a className="watch" href={watchUrl} target="_blank" rel="noreferrer" onClick={() => { void react(item.id, "view"); }}>▶ Watch on YouTube</a>
-                  <button onClick={() => void react(item.id, "like")}><Heart size={17} /> Like</button>
-                  <button onClick={() => void react(item.id, "save")}><Bookmark size={16} /> Save</button>
-                  <button onClick={() => void react(item.id, "view")}>Watched fully</button>
-                  <button onClick={() => void react(item.id, "skip")}><SkipForward size={16} /> Skip</button>
+                  <button className={activeReactions.like ? "active like" : ""} onClick={() => void react(item.id, "like")}><Heart size={17} fill={activeReactions.like ? "currentColor" : "none"} /> Like</button>
+                  <button className={activeReactions.save ? "active save" : ""} onClick={() => void react(item.id, "save")}><Bookmark size={16} fill={activeReactions.save ? "currentColor" : "none"} /> Save</button>
+                  <button className={activeReactions.view ? "active watched" : ""} onClick={() => void react(item.id, "view")}>Watched fully</button>
+                  <button className={activeReactions.skip ? "active skipped" : ""} onClick={() => void react(item.id, "skip")}><SkipForward size={16} /> Skip</button>
                 </div>
               </div>
             </article>
