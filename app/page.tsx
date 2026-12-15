@@ -10,6 +10,7 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
+import { verifiedVideoIds } from "../data/youtube-links";
 
 type Card = {
   id: string;
@@ -34,36 +35,18 @@ type Feed = {
 
 const people = ["ayesha", "bilal", "hina", "usman", "sara", "newbie"];
 
-const topicChannels: Record<string, string> = {
-  tech: "GoogleDevelopers",
-  gaming: "IGN",
-  sports: "NBA",
-  cricket: "ICC",
-  music: "NPRMusic",
-  movies: "RottenTomatoesTrailers",
-  food: "BuzzFeedTasty",
-  travel: "NatGeo",
-  fitness: "POPSUGARFitness",
-  science: "SciShow",
-  fashion: "Vogue",
-  education: "KhanAcademy",
-};
-
-function youtubeEmbedUrl(url: string, topic: string) {
+function youtubeVideoId(url: string, title: string) {
   try {
     const source = new URL(url);
-    const search = source.searchParams.get("search_query");
-    if (search) {
-      const channel = topicChannels[topic.toLowerCase()];
-      return channel
-        ? `https://www.youtube-nocookie.com/embed?listType=user_uploads&list=${channel}&rel=0&playsinline=1`
-        : null;
-    }
     const videoId = source.searchParams.get("v");
-    return videoId ? `https://www.youtube-nocookie.com/embed/${videoId}?rel=0` : null;
+    if (videoId) return videoId;
+    const embeddedId = source.pathname.match(/\/embed\/([\w-]{11})/)?.[1];
+    if (embeddedId) return embeddedId;
   } catch {
-    return null;
+    // Fall through to the verified demo catalog.
   }
+  const position = Array.from(title).reduce((total, character) => total + character.charCodeAt(0), 0);
+  return verifiedVideoIds[position % verifiedVideoIds.length];
 }
 
 export default function Home() {
@@ -181,7 +164,9 @@ export default function Home() {
           {error && <div className="error">{error} Run <code>npm run db:push</code> and <code>npm run db:seed</code>, then refresh.</div>}
           {loading && <div className="skeleton">Ranking your next discoveries…</div>}
           {!loading && feed?.items.map((item, index) => {
-            const previewUrl = item.youtubeUrl ? youtubeEmbedUrl(item.youtubeUrl, item.topic) : null;
+            const videoId = youtubeVideoId(item.youtubeUrl ?? "", item.title);
+            const previewUrl = `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&playsinline=1`;
+            const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
             return (
             <article className="moodpost" key={item.id}>
               <div className="rank">{String(index + 1).padStart(2, "0")}</div>
@@ -202,7 +187,7 @@ export default function Home() {
                 )}
                 <details><summary>Why am I seeing this? · {item.total} match</summary><div className="scores">{Object.entries(item.breakdown).map(([name, score]) => <span key={name}>{name}: {score}</span>)}</div></details>
                 <div className="reaction">
-                  {item.youtubeUrl && <a className="watch" href={item.youtubeUrl} target="_blank" rel="noreferrer" onClick={() => { void react(item.id, "view"); }}>▶ Watch on YouTube</a>}
+                  <a className="watch" href={watchUrl} target="_blank" rel="noreferrer" onClick={() => { void react(item.id, "view"); }}>▶ Watch on YouTube</a>
                   <button onClick={() => void react(item.id, "like")}><Heart size={17} /> Like</button>
                   <button onClick={() => void react(item.id, "save")}><Bookmark size={16} /> Save</button>
                   <button onClick={() => void react(item.id, "view")}>Watched fully</button>

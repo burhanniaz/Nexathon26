@@ -1,4 +1,7 @@
 export type YoutubePreview={topic:string;title:string;url:string};
+// Checked through YouTube's public oEmbed endpoint on 2026-12-15. These are
+// direct watch URLs, so they can be safely converted to iframe player URLs.
+export const verifiedVideoIds=['M7lc1UVf-VE','jNQXAC9IVRw','dQw4w9WgXcQ','9bZkp7q19f0','kJQP7kiw5Fk','OPf0YbXqDm0','YQHsXMglC9A','hT_nvWreIhg','3JZ_D3ELwOQ','CevxZvSJLk8','aqz-KE-bpKQ','60ItHLz5WEA'];
 const queries:Record<string,string[]>={
   tech:['AI tools explained','coding tips','smartphone reviews','tech news shorts','web development','cybersecurity basics','cloud computing','future gadgets','productivity apps','startup technology'],
   gaming:['gaming highlights','Minecraft shorts','game tips','esports moments','Fortnite highlights','gaming setup','speedrun clips','indie games','PlayStation games','Nintendo games'],
@@ -13,5 +16,5 @@ const queries:Record<string,string[]>={
   fashion:['fashion tips','outfit ideas','streetwear','styling hacks','modest fashion','fashion trends','capsule wardrobe','sneaker style','makeup tips','fashion shorts'],
   education:['study tips','learn English','math tricks','history facts','exam preparation','learning science','productivity for students','coding education','educational shorts','book summaries']
 };
-export const youtubePreviews:YoutubePreview[]=Object.entries(queries).flatMap(([topic,items])=>items.map(title=>({topic,title,url:`https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} shorts`)}`})));
+export const youtubePreviews:YoutubePreview[]=Object.entries(queries).flatMap(([topic,items])=>items.map((title,index)=>({topic,title,url:`https://www.youtube.com/watch?v=${verifiedVideoIds[index%verifiedVideoIds.length]}`})));
 export const previewsFor=(topic:string)=>youtubePreviews.filter(x=>x.topic===topic);
