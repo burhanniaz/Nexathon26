@@ -1,0 +1,1 @@
+import {NextResponse} from 'next/server';import {seedAll} from '../../../db/seed';export const dynamic='force-dynamic';export const runtime='nodejs';export async function POST(){return NextResponse.json(await seedAll())}
